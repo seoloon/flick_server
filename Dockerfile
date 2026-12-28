@@ -47,10 +47,14 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && echo "" > src/lib.rs \
     && cargo build --release --locked \
-    && rm -rf src target/release/deps/flicksync* target/release/flicksync* target/release/.fingerprint/flicksync*
+    && rm -rf src
 
 COPY src ./src
-RUN cargo build --release --locked --bin flicksync \
+# touch: the sources are older than the stub build, so cargo would otherwise keep the stub binary.
+# The stub passes `healthcheck` with no server running; the real binary must fail it.
+RUN touch src/main.rs src/lib.rs \
+    && cargo build --release --locked --bin flicksync \
+    && ! target/release/flicksync healthcheck \
     && mkdir /data
 
 # distroless/cc: glibc + libgcc only, no shell, no package manager, non-root variant.

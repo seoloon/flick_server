@@ -12,7 +12,7 @@ cp .env.example .env
 # edit .env: set PANEL_PASSWORD (10+ characters; the panel exits without it)
 #            and FLICKSYNC_PUBLIC_URL=https://sync.example.com (your public address)
 # FlickSync is off by default: switch it on in the panel, or set FLICKSYNC_ENABLED=true in .env
-docker compose up -d --build
+docker compose -f docker-compose.dev.yml up -d --build
 curl http://localhost:8787/health        # {"status":"ok",...}
 docker compose exec flick-modules flicksync invite   # prints the invitation link for Flick
 ```
@@ -22,10 +22,10 @@ The invitation link is also printed in a banner in the startup logs (`docker com
 The repository has a single `Dockerfile` with two targets, `flicksync` (the default) and `panel`; compose builds each
 into its own container. The FlickSync image is multi-stage (Rust build → `distroless/cc` runtime), runs as a non-root user, has no shell or package
 manager, and carries a `HEALTHCHECK` (`flicksync healthcheck`, a built-in probe, since the image has no curl).
-`docker-compose.yml` also runs it read-only with all capabilities dropped. Put a TLS-terminating reverse proxy in
+`docker-compose.dev.yml` also runs it read-only with all capabilities dropped. Put a TLS-terminating reverse proxy in
 front (below): Flick clients should use `https://` / `wss://`.
 
-Update: `git pull && docker compose up -d --build`.
+Update: `git pull && docker compose -f docker-compose.dev.yml up -d --build`.
 
 Settings are made in the panel, with the environment as the fallback; every variable is documented in
 [configuration.md](configuration.md) (`.env.example` has the first-start ones). Only `PANEL_PASSWORD` is required. Without `FLICKSYNC_AUTH_KEYS` / `FLICKSYNC_AUTH_KEYS_FILE`, a signing key is generated on
@@ -39,7 +39,7 @@ corrupt; it never regenerates a key silently. Set `FLICKSYNC_PUBLIC_URL` so invi
 The `panel` service starts by default on port 3000 (see [../panel/README.md](../panel/README.md)). It needs
 `PANEL_PASSWORD` in `.env` (the panel and FlickSync derive the admin token from it) and exits with a clear message
 without it; `ENABLE_WEB_PANEL=false` turns it off. Put the panel behind your TLS reverse proxy like FlickSync, and forward `X-Forwarded-Proto` and
-`X-Forwarded-For`. Use `docker compose up -d flick-modules` to run FlickSync alone and skip building the panel.
+`X-Forwarded-For`. Use `docker compose -f docker-compose.dev.yml up -d flick-modules` to run FlickSync alone and skip building the panel.
 
 ### Invitation and key management
 
@@ -109,6 +109,7 @@ the prefix, so FlickSync itself needs no change and no extra hop:
 
 ```yaml
 # docker-compose.override.yml (Traefik v3, entrypoint websecure, certresolver le)
+# With the dev file, name both: -f docker-compose.dev.yml -f docker-compose.override.yml
 services:
   flicksync:
     ports: !reset []        # Traefik reaches it over the Docker network (Compose 2.24+)

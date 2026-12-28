@@ -48,8 +48,8 @@ same token from the same `.env`, so there is no second secret to share.
 ### Docker Compose
 
 ```bash
-docker compose up -d --build        # flick-modules + panel
-docker compose up -d flick-modules      # FlickSync only
+docker compose -f docker-compose.dev.yml up -d --build        # flick-modules + panel
+docker compose -f docker-compose.dev.yml up -d flick-modules      # FlickSync only
 ```
 
 The `panel` service reaches FlickSync at `http://flick-modules:8787` on the compose network and reads the same `.env`.

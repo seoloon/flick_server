@@ -77,20 +77,20 @@ progress. What is saved on disk is the signing key and `settings.json` (see
 ```sh
 cp .env.example .env
 # edit .env: at least FLICKSYNC_PUBLIC_URL=https://your.domain
-docker compose up -d --build
+docker compose -f docker-compose.dev.yml up -d --build
 curl localhost:8787/health                      # the server answers
 docker compose exec flick-modules flicksync invite  # prints the invitation link
 ```
 
-`docker-compose.yml` starts two services, `flick-modules` and `panel`. The panel
+`docker-compose.dev.yml` starts two services, `flick-modules` and `panel`. The panel
 starts by default and needs `PANEL_PASSWORD`; set `ENABLE_WEB_PANEL=false`
 to turn it off. To start only the server:
 
 ```sh
-docker compose up -d flick-modules
+docker compose -f docker-compose.dev.yml up -d flick-modules
 ```
 
-The compose file only *exposes* the ports to other containers and to your
+This compose file only *exposes* the ports to other containers and to your
 reverse proxy. To reach a service directly from the host (for a quick local
 test), add a `ports:` entry such as `"8787:8787"` to it.
 
@@ -107,7 +107,7 @@ docker build --target panel     -t flick-panel .  # the panel
 These tools build **one container per application**. Two ways to use them:
 
 - **Compose service (one deployment, both containers).** Point it at
-  `docker-compose.yml`, paste your `.env` in its environment tab, then add a
+  `docker-compose.dev.yml`, paste your `.env` in its environment tab, then add a
   domain for each service: `flick-modules` on port `8787` and `panel` on port
   `3000`.
 - **Two applications.** Same repository, one with build target `flicksync`

@@ -84,16 +84,20 @@ Redis, nothing to maintain**. A small VPS or a Raspberry Pi is plenty.
   (`settings.json`).
 - **Short-lived signed tokens.** Access is checked on every request.
 - **Panel locked behind a password.** On by default, but only reachable from
-  your own network or reverse proxy: nothing is published to the internet by
-  the compose file.
+  the machine itself by default: the compose files never publish it to the
+  network unless you ask.
 
 ## Get started
 
-You need Docker and a domain name pointing to your server.
+**Quickest:** published images, nothing to build. Download
+[`docker-compose.yml`](docker-compose.yml) and follow the three steps at
+the top of the file (`amd64` only).
+
+**From source**, you need Docker and a domain name pointing to your server.
 
 ```sh
 cp .env.example .env     # set PANEL_PASSWORD (10+ characters) and FLICKSYNC_PUBLIC_URL=https://your.domain
-docker compose up -d --build
+docker compose -f docker-compose.dev.yml up -d --build
 ```
 
 Open the panel (port 3000 behind your reverse proxy, or add

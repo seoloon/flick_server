@@ -1,51 +1,41 @@
-# Minimal deployment: one container, everything in memory, no database, no Redis.
+# FlickServer from the published images: no sources, no build.
 #
-#   cp .env.example .env     # set PANEL_PASSWORD and FLICKSYNC_PUBLIC_URL
-#   docker compose up -d --build
-#   docker compose exec flick-modules flicksync invite   # the one-link invitation for Flick
+#   1. Save this file, and next to it a file named .env containing:
+#        PANEL_PASSWORD=a-password-of-10-characters-or-more
+#        FLICKSYNC_PUBLIC_URL=http://IP-OF-THIS-MACHINE:8787   # or https://your.domain
+#   2. docker compose up -d
+#   3. Open http://localhost:3000, sign in, switch Watch Together on, copy the invitation into Flick.
+#
+# The panel only listens on this machine. To reach it from another one, add PANEL_BIND=0.0.0.0 to .env
+# (plain http: keep it on your own network, or put an HTTPS reverse proxy in front).
 services:
   flick-modules:
-    build:
-      context: .
-      target: flicksync
-    image: flicksync:latest
+    image: seoloondev/flickserver:v1
     restart: unless-stopped
     env_file:
       - .env
-    # Reachable by the reverse proxy / other containers; publish a host port yourself if you need one.
-    expose:
-      - "${FLICKSYNC_PORT:-8787}"
+    ports:
+      - "8787:8787"
     volumes:
-      # Holds the auto-generated signing key and settings.json (panel-managed settings), the only
-      # files the service ever writes.
       - flicksync-data:/data
-    # Hardening (read-only root filesystem, no privileges).
     read_only: true
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    # Allow sockets to drain on SIGTERM (FLICKSYNC_SHUTDOWN_GRACE defaults to 10s).
     stop_grace_period: 15s
 
-  # Web panel (Next.js), on by default on port 3000 inside the compose network. It needs
-  # PANEL_PASSWORD (10+ characters) and exits with a clear message without it; ENABLE_WEB_PANEL=false
-  # turns it off.
   panel:
-    build:
-      context: .
-      target: panel
-    image: flick-panel:latest
+    image: seoloondev/flickserver-panel:v1
     restart: on-failure:5
     env_file:
       - .env
     environment:
       FLICKSYNC_URL: http://flick-modules:8787
-      # On by default; ENABLE_WEB_PANEL=false in .env turns it off. Needs PANEL_PASSWORD.
       ENABLE_WEB_PANEL: ${ENABLE_WEB_PANEL:-true}
     depends_on:
       - flick-modules
-    expose:
-      - "3000"
+    ports:
+      - "${PANEL_BIND:-127.0.0.1}:3000:3000"
     read_only: true
     tmpfs:
       - /tmp
