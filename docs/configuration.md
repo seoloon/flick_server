@@ -5,7 +5,8 @@ Flick Server is set up in the Flick Panel: modules and their settings are stored
 default of each setting until the panel stores a value (the panel's value wins), and a few of them
 are read at boot only. `.env.example` lists the ones a first start needs.
 
-Boot-only (not changeable from the panel): `FLICKSYNC_HOST`, `FLICKSYNC_PORT`, `FLICKSYNC_DATA_DIR`,
+Boot-only (not changeable from the panel): `FLICKSYNC_HOST`, `FLICKSYNC_PORT`, `FLICKSYNC_ADMIN_PORT`,
+`FLICKSYNC_DATA_DIR`,
 `FLICKSYNC_LOG_FORMAT`, `FLICKSYNC_LOG_BUFFER`, `FLICKSYNC_AUTH_KEYS_FILE`, `FLICKSYNC_SHUTDOWN_GRACE`,
 `FLICKSYNC_SWEEP_INTERVAL_MS`, `FLICKSYNC_MAX_BODY_BYTES`, `PANEL_PASSWORD`.
 
@@ -24,6 +25,7 @@ Process-wide: network, logs, storage, metrics.
 | --- | --- | --- |
 | `FLICKSYNC_HOST` | `0.0.0.0` | Address to bind. Boot-only. |
 | `FLICKSYNC_PORT` | `8787` | Port to bind. Boot-only. |
+| `FLICKSYNC_ADMIN_PORT` | unset | Serve the admin API (`/admin/v1`) on this port only, not on `FLICKSYNC_PORT`. Do not publish it; point the panel's `FLICKSYNC_URL` at it. The compose files use `8788`. Boot-only. |
 
 ### Logging
 
@@ -62,6 +64,7 @@ Docs: `panel/README.md`.
 | --- | --- | --- |
 | `ENABLE_WEB_PANEL` | `false` | Master switch. When false the panel container exits at once and nothing listens. (`docker-compose.yml` turns the panel on.) |
 | `PANEL_PASSWORD` | unset | Sign-in password. Required when the panel is enabled. 10+ characters: `openssl rand -base64 18`. The panel and FlickSync derive the admin API token from it (see [admin-api.md](admin-api.md)). Boot-only. |
+| `TRUST_PROXY` | `false` | Panel only. `true` behind your own reverse proxy: the sign-in throttle counts per client address (the last `X-Forwarded-For` entry). Otherwise 5 failures in 15 minutes block sign-in for everyone. |
 
 ## FlickSync (Watch Together)
 

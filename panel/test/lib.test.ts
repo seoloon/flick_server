@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ADMIN_ERROR_TEXT, adminError } from "../src/lib/admin-errors.ts";
-import { AttemptLimiter } from "../src/lib/limiter.ts";
+import { AttemptLimiter, clientKey } from "../src/lib/limiter.ts";
 import { createSessionToken, passwordMatches, verifySessionToken } from "../src/lib/session.ts";
 import {
   formatBytes,
@@ -11,6 +11,12 @@ import {
   formatSpeed,
   livePosition,
 } from "../src/lib/format.ts";
+
+test("forwarded addresses count only behind a trusted proxy", () => {
+  assert.equal(clientKey("1.1.1.1", false), "global");
+  assert.equal(clientKey("6.6.6.6, 2.2.2.2", true), "2.2.2.2");
+  assert.equal(clientKey(null, true), "global");
+});
 
 test("formatBytes and formatSpeed use binary units", () => {
   assert.equal(formatBytes(0), "0 B");

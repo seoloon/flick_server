@@ -12,6 +12,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # The admin API gets its own port, never published: only the panel reaches it.
+      FLICKSYNC_ADMIN_PORT: "8788"
     # Reachable by the reverse proxy / other containers; publish a host port yourself if you need one.
     expose:
       - "${FLICKSYNC_PORT:-8787}"
@@ -39,7 +42,9 @@ services:
     env_file:
       - .env
     environment:
-      FLICKSYNC_URL: http://flick-modules:8787
+      FLICKSYNC_URL: http://flick-modules:8788
+      # true only behind your own reverse proxy: the sign-in throttle then counts per address.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       # On by default; ENABLE_WEB_PANEL=false in .env turns it off. Needs PANEL_PASSWORD.
       ENABLE_WEB_PANEL: ${ENABLE_WEB_PANEL:-true}
     depends_on:

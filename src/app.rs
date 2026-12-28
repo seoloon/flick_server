@@ -425,6 +425,19 @@ pub async fn serve(state: AppState) -> Result<(), Box<dyn std::error::Error>> {
     let sweeper = spawn_sweeper(&state);
     let app = build_router(state.clone());
     let listener = TcpListener::bind(addr).await?;
+    let admin_server = match state.boot.admin_port {
+        Some(port) => {
+            let listener = TcpListener::bind(SocketAddr::new(addr.ip(), port)).await?;
+            info!(port, "admin API listening on its own port");
+            let app = crate::api::admin_router(state.clone());
+            Some(tokio::spawn(async move {
+                if let Err(e) = axum::serve(listener, app).await {
+                    error!(error = %e, "admin server error");
+                }
+            }))
+        }
+        None => None,
+    };
     info!(
         %addr,
         version = env!("CARGO_PKG_VERSION"),
@@ -459,6 +472,9 @@ pub async fn serve(state: AppState) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     sweeper.abort();
+    if let Some(task) = admin_server {
+        task.abort();
+    }
     Ok(())
 }
 

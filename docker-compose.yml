@@ -10,10 +10,13 @@
 # (plain http: keep it on your own network, or put an HTTPS reverse proxy in front).
 services:
   flick-modules:
-    image: seoloondev/flickserver:v1
+    image: seoloondev/flickserver:v1.0.1
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # The admin API gets its own port, never published: only the panel reaches it.
+      FLICKSYNC_ADMIN_PORT: "8788"
     ports:
       - "8787:8787"
     volumes:
@@ -25,12 +28,14 @@ services:
     stop_grace_period: 15s
 
   panel:
-    image: seoloondev/flickserver-panel:v1
+    image: seoloondev/flickserver-panel:v1.0.1
     restart: on-failure:5
     env_file:
       - .env
     environment:
-      FLICKSYNC_URL: http://flick-modules:8787
+      FLICKSYNC_URL: http://flick-modules:8788
+      # true only behind your own reverse proxy: the sign-in throttle then counts per address.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       ENABLE_WEB_PANEL: ${ENABLE_WEB_PANEL:-true}
     depends_on:
       - flick-modules

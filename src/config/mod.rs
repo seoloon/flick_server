@@ -88,6 +88,8 @@ impl std::fmt::Debug for HttpConfig {
 pub struct Config {
     pub host: String,
     pub port: u16,
+    /// `FLICKSYNC_ADMIN_PORT`: serve `/admin/v1` there instead of on `port`. Boot-only.
+    pub admin_port: Option<u16>,
     pub log_level: String,
     pub log_format: LogFormat,
     pub manager: ManagerConfig,
@@ -398,9 +400,19 @@ impl Config {
             ),
         };
 
+        let port = parse(env, "FLICKSYNC_PORT", 8787)?;
+        // 0 (the default) keeps the admin API on the main port.
+        let admin_port = Some(parse(env, "FLICKSYNC_ADMIN_PORT", 0u16)?).filter(|p| *p != 0);
+        if admin_port == Some(port) {
+            return Err(inconsistent(
+                "FLICKSYNC_ADMIN_PORT must differ from FLICKSYNC_PORT",
+            ));
+        }
+
         Ok(Config {
             host: parse(env, "FLICKSYNC_HOST", "0.0.0.0".to_owned())?,
-            port: parse(env, "FLICKSYNC_PORT", 8787)?,
+            port,
+            admin_port,
             log_level: parse(env, "FLICKSYNC_LOG_LEVEL", "info".to_owned())?,
             log_format,
             manager,

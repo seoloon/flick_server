@@ -1,5 +1,13 @@
 // Failed-login throttle: at most `max` failures per `windowMs` per client key, in memory.
 
+/**
+ * Throttle key of a sign-in. Client headers are forgeable, so without a trusted proxy everyone
+ * shares one key; with one, only the address the proxy appended (the last) counts.
+ */
+export function clientKey(forwardedFor: string | null, trustProxy: boolean): string {
+  return (trustProxy && forwardedFor?.split(",").at(-1)?.trim()) || "global";
+}
+
 export class AttemptLimiter {
   private failures = new Map<string, number[]>();
   private readonly max: number;

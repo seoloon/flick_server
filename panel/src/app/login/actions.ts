@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { panelConfig } from "@/lib/config";
-import { AttemptLimiter } from "@/lib/limiter";
+import { AttemptLimiter, clientKey } from "@/lib/limiter";
 import {
   SESSION_COOKIE,
   SESSION_TTL_SECS,
@@ -23,7 +23,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     return { error: "PANEL_PASSWORD is not set. Add it to .env and restart the panel." };
   }
   const h = await headers();
-  const client = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+  const client = clientKey(h.get("x-forwarded-for"), process.env.TRUST_PROXY === "true");
 
   const wait = limiter.retryAfterSecs(client);
   if (wait > 0) {

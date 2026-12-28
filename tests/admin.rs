@@ -628,3 +628,34 @@ async fn without_a_long_enough_password_or_legacy_token_the_admin_api_is_off() {
         assert_eq!(st, StatusCode::NOT_FOUND);
     }
 }
+
+#[tokio::test]
+async fn an_admin_port_takes_the_admin_api_off_the_main_port() {
+    use tower::ServiceExt;
+
+    let s = TestServer::start(&[
+        ("PANEL_PASSWORD", PASSWORD),
+        ("FLICKSYNC_ADMIN_PORT", "8788"),
+    ])
+    .await;
+    let (st, _) = s
+        .http(Method::GET, "/admin/v1/overview", Some(ADMIN), None)
+        .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+
+    for (path, token, expected) in [
+        ("/admin/v1/overview", ADMIN, StatusCode::OK),
+        ("/admin/v1/overview", "wrong", StatusCode::UNAUTHORIZED),
+        ("/health", "", StatusCode::OK),
+    ] {
+        let req = axum::http::Request::get(path)
+            .header("authorization", format!("Bearer {token}"))
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let res = flicksync::api::admin_router(s.state.clone())
+            .oneshot(req)
+            .await
+            .unwrap();
+        assert_eq!(res.status(), expected, "{path}");
+    }
+}

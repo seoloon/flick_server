@@ -138,6 +138,7 @@ pub const FIELDS: &[Field] = &[
 pub const BOOT_ONLY: &[&str] = &[
     "FLICKSYNC_HOST",
     "FLICKSYNC_PORT",
+    "FLICKSYNC_ADMIN_PORT",
     "FLICKSYNC_DATA_DIR",
     "FLICKSYNC_LOG_FORMAT",
     "FLICKSYNC_LOG_BUFFER",

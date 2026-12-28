@@ -78,7 +78,8 @@ Development: `npm run dev` (port 3000). Checks: `npm run typecheck`, `npm test`.
 
 * The panel can read the invitation (the signing key) and close rooms, so put it behind HTTPS (a reverse proxy)
   and do not expose it more widely than needed. Behind a proxy, forward `X-Forwarded-Proto` so cookies are marked
-  `Secure`, and `X-Forwarded-For` so the sign-in throttle sees real client addresses.
+  `Secure`, and `X-Forwarded-For`, then set `TRUST_PROXY=true` so the sign-in throttle counts per client address.
+  Without it, the throttle is shared: 5 failures in 15 minutes block sign-in for everyone.
 * Sign-in: constant-time password check, 5 failures per client and 15 minutes, then a lockout.
 * Session: a signed, `HttpOnly`, `SameSite=Strict` cookie valid for 12 hours, with no server-side store. The key
   is derived from the password, so changing the password signs everyone out.
