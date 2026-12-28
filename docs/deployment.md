@@ -4,7 +4,52 @@ FlickSync is a single, small, stateless-at-the-infrastructure-level service: one
 memory, no database, no Redis. Rooms are ephemeral; a restart ends all rooms (clients see the socket drop,
 reconnect, and get `ROOM_NOT_FOUND`).
 
-## Simplest path: Docker Compose on a VPS
+## Quick guide: published images (no build)
+
+**1. Get the files.** In an empty folder, download [`docker-compose.yml`](../docker-compose.yml) and create `.env`
+next to it:
+
+```bash
+PANEL_PASSWORD=                                  # 10+ characters: openssl rand -base64 18
+FLICKSYNC_PUBLIC_URL=https://sync.example.com    # the address Flick clients use
+TRUST_PROXY=true                                 # only if a reverse proxy sits in front of the panel
+```
+
+Local test or home network without HTTPS: use `FLICKSYNC_PUBLIC_URL=http://IP-OF-THE-MACHINE:8787`, leave
+`TRUST_PROXY` out, and add `PANEL_BIND=0.0.0.0` to open the panel from another machine.
+
+**2. Start.**
+
+```bash
+docker compose up -d
+docker compose ps                        # both services should be "healthy"
+curl http://localhost:8787/health
+```
+
+**3. Set up.** Open the panel (`http://localhost:3000`, or your panel domain), switch **Watch Together** on and copy
+the invitation into Flick.
+
+**Ports.** `8787` is for Flick clients, `3000` is the panel (this machine only by default). `8788` is the admin API,
+used by the panel inside Docker: never publish it.
+
+**With HTTPS**, pick your case:
+
+* **Nginx or Caddy on the same machine:** point one domain at `127.0.0.1:8787` and one at `127.0.0.1:3000`
+  ([examples](#reverse-proxy-and-websockets)). Change `"8787:8787"` to `"127.0.0.1:8787:8787"` in the compose file.
+* **Dokploy:** create a Compose service with this file, **delete both `ports:` blocks** (Dokploy itself uses port
+  3000), put the variables in the environment tab, then add a domain for `flick-modules` (port `8787`) and one for
+  `panel` (port `3000`).
+* **Traefik on one domain:** see [below](#one-domain-for-several-components-traefik).
+
+**Update.** Download the new `docker-compose.yml` (it names the image version), then `docker compose pull && docker compose up -d`.
+Your settings and signing key stay in the `flicksync-data` volume.
+
+**Coming from an earlier setup?** `docker-compose.yml` used to build from source; that file is now
+`docker-compose.dev.yml`. If you deploy from the Git repository, point your platform at it. Both files set
+`FLICKSYNC_ADMIN_PORT` and the panel's `FLICKSYNC_URL` for you. If you run the two containers separately, set
+`FLICKSYNC_ADMIN_PORT=8788` on the server and `FLICKSYNC_URL=http://<server>:8788` on the panel.
+
+## From source: Docker Compose on a VPS
 
 ```bash
 git clone <repo> flicksync && cd flicksync
@@ -111,7 +156,7 @@ the prefix, so FlickSync itself needs no change and no extra hop:
 # docker-compose.override.yml (Traefik v3, entrypoint websecure, certresolver le)
 # With the dev file, name both: -f docker-compose.dev.yml -f docker-compose.override.yml
 services:
-  flicksync:
+  flick-modules:
     ports: !reset []        # Traefik reaches it over the Docker network (Compose 2.24+)
     labels:
       - traefik.enable=true
